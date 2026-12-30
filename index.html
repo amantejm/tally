@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tally</title>
+<meta name="description" content="A simple scorekeeper for game night.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tally"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Roboto,sans-serif;touch-action:manipulation}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:disabled{opacity:.4}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.w{width:100%;max-width:720px;margin-inline:auto;padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+header{padding-top:calc(env(safe-area-inset-top) + 14px)}
+header .w{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-bottom:12px}
+h1{margin:0;font-size:30px;font-weight:900;letter-spacing:-.02em}
+#lead{margin:0;text-align:right;color:var(--soft);font-weight:600}
+#lead.win{background:var(--acc);color:var(--on);border-radius:99px;padding:6px 16px;font-weight:800}
+#timer{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:max(6px,env(safe-area-inset-top));padding-bottom:8px}
+#timer>div{display:flex;gap:8px;align-items:center}
+#clock{flex:1;height:50px;border-radius:12px;background:var(--panel);position:relative;overflow:hidden;display:grid;place-items:center;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+#fill{position:absolute;inset:0;background:var(--acc);opacity:.45;transform-origin:left}
+#clock span{position:relative}#clock.up{background:#e0263c;color:#fff}
+#timer button{height:50px;padding:0 16px;border-radius:12px;background:var(--key);font-weight:700}
+main{flex:1;padding-bottom:20px}
+#list{display:grid;gap:2px}
+.p{display:grid;grid-template-columns:1fr 68px repeat(var(--b),46px);gap:2px;height:58px}
+.p>*{background:var(--c);color:var(--i);display:grid;place-items:center}
+.neon .p>*{background:color-mix(in srgb,var(--c) 17%,#08060f);color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c);text-shadow:0 0 12px var(--c)}
+.p>:first-child{border-radius:8px 0 0 8px}.p>:last-child{border-radius:0 8px 8px 0}
+.p :focus-visible,.p>:focus-visible{outline-color:var(--i);outline-offset:-4px}
+.nm{display:block!important;text-align:left;padding:0 12px;font-size:20px;font-weight:800;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tot{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums;align-content:center;line-height:1.05}
+.tot small{font-size:14px;font-weight:700}
+.p>button:active{filter:brightness(.85)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.dots{fill:currentColor;stroke:none}
+#add{width:100%;height:58px;margin-top:2px;border:2px dashed var(--soft);border-radius:8px;background:none;padding:0 12px;font-size:19px;font-weight:600}
+#add::placeholder{color:var(--soft);opacity:1}
+#hint{color:var(--soft);margin:12px 2px 0}
+footer{position:sticky;bottom:0;z-index:3;background:var(--bg);padding-block:10px calc(10px + env(safe-area-inset-bottom))}
+#save{width:100%;height:54px;border-radius:14px;background:var(--acc);color:var(--on);font-size:18px;font-weight:800;margin-bottom:10px}
+#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#nav button{height:64px;border-radius:14px;background:var(--key);font-size:13px;font-weight:700;display:grid;place-items:center;align-content:center;gap:3px}
+#nav svg{stroke-width:2.2}
+#toast{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border-radius:14px;padding:4px 6px 4px 16px;margin-bottom:10px;font-weight:600}
+#toast button{height:44px;padding:0 16px;font-weight:800;text-decoration:underline}
+dialog{border:0;padding:0 16px calc(20px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;max-height:86dvh;overflow:auto;overscroll-behavior:contain;border-radius:24px 24px 0 0;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40%)}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+.top{position:sticky;top:0;z-index:1;background:var(--panel);display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:14px 0 10px}
+.top h2{margin:0;text-align:center;font-size:20px;overflow:hidden;text-overflow:ellipsis}
+.x{width:44px;height:44px;border-radius:50%;background:var(--key);display:grid;place-items:center}
+h3{font-size:16px;margin:18px 0 6px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.seg button{min-height:46px;border-radius:9px;font-weight:600;line-height:1.15;padding:4px}
+.seg [aria-pressed=true],.sw[aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:800}
+.note{color:var(--soft);font-size:14px;margin:6px 2px 0}
+.themes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.sw{border-radius:12px;padding:5px 3px 7px;font-size:14px;font-weight:600}
+.sw i{display:grid;gap:2px;border-radius:8px;padding:6px;margin-bottom:5px}.sw b{height:8px;border-radius:2px}
+.num,.step{display:flex;gap:8px;margin-top:8px;align-items:center}
+.field{height:48px;border:0;border-radius:12px;background:var(--bg);padding:0 14px;width:100%;font-size:18px;font-weight:700}
+.step button,.big{min-height:48px;border-radius:12px;background:var(--key);font-weight:700;flex:1}.step output{flex:2;text-align:center;font-size:20px;font-weight:800}
+.big{display:block;width:100%;margin-top:10px;font-size:17px;min-height:54px}.go{background:var(--acc);color:var(--on)}.bad{background:#d81e39;color:#fff}
+#pv{text-align:center;font-size:52px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}#pv.old{opacity:.45}
+#ps{text-align:center;color:var(--soft);margin:0 0 10px}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#keys button{height:58px;border-radius:12px;background:var(--key);font-size:26px;font-weight:700}#keys .t{font-size:17px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.acts .big{margin:0}.acts .go{grid-column:1/-1}
+#log{list-style:none;margin:0;padding:0}#log li{display:grid;grid-template-columns:1fr 44px 84px 58px 44px;gap:6px;align-items:center;padding:4px 0}
+#log .field{text-align:center;padding:0}#log button{height:44px;border-radius:10px;background:var(--key);display:grid;place-items:center;font-weight:700}
+#log span:nth-of-type(2){text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><div class="w"><h1>Tally</h1><p id="lead" aria-live="polite"></p></div></header>
+<div id="timer" hidden><div class="w"><div id="clock"><div id="fill"></div><span></span></div><button id="tgo">Start</button><button id="tre">Restart</button></div></div>
+<main class="w"><div id="list"></div>
+<input id="add" placeholder="+  Type a player’s name" aria-label="Add a player" maxlength="30" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="next">
+<p id="hint"></p></main>
+<footer><div class="w"><div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div><button id="save"></button>
+<div id="nav"><button id="bset"><svg viewBox="0 0 24 24"><path d="M3 6h9m6 0h3M3 12h3m6 0h9M3 18h11m6 0h1"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/></svg>Settings</button>
+<button id="bres"><svg viewBox="0 0 24 24"><path d="M5 12a7.5 7.5 0 1 0 3-6M8.500 1.500 7.500 6.300l4.800 1"/></svg>Reset</button>
+<button id="bsort"><svg viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4M17 20V4m-4 4 4-4 4 4"/></svg>Sort</button>
+<button id="badd"><svg viewBox="0 0 24 24"><circle cx="10" cy="7" r="4"/><path d="M2.500 20c0-4 3-6.500 7.500-6.500M18 13v8m-4-4h8"/></svg>Add player</button></div></div></footer>
+<dialog id="dset" aria-label="Settings"></dialog><dialog id="dres" aria-label="Reset"></dialog><dialog id="dlog" aria-label="Score history"></dialog>
+<dialog id="dpad" aria-label="Number pad"><div class="top"><button class="x" aria-label="Close" data-x><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2 id="pn"></h2></div>
+<div id="pv"></div><p id="ps"></p><div id="keys"></div><div class="acts"><button class="big" id="psub">Subtract</button><button class="big" id="padd">Add</button><button class="big go" id="pnext">Add and next player</button></div></dialog>
+<script src="app.js"></script></body></html>
